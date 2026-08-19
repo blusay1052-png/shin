@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="ko" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대학원생 연구 프로젝트 카드 생성기 | GradCard</title>
+  
+  <!-- 한글 웹폰트 Pretendard -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- html2canvas (카드 이미지 저장용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    /* 기본 커스텀 스타일 */
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* 카드 테마 프리셋 스타일 */
+    .theme-academic-navy {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .theme-academic-navy .card-accent-tag {
+      background-color: #3b82f6;
+      color: #ffffff;
+    }
+    .theme-academic-navy .card-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .theme-academic-navy .progress-fill {
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+    }
+
+    .theme-emerald-bio {
+      background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
+      color: #f0fdf4;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .theme-emerald-bio .card-accent-tag {
+      background-color: #10b981;
+      color: #ffffff;
+    }
+    .theme-emerald-bio .card-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .theme-emerald-bio .progress-fill {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    .theme-quantum-purple {
+      background: linear-gradient(135deg, #3b0764 0%, #581c87 100%);
+      color: #faf5ff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .theme-quantum-purple .card-accent-tag {
+      background-color: #a855f7;
+      color: #ffffff;
+    }
+    .theme-quantum-purple .card-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .theme-quantum-purple .progress-fill {
+      background: linear-gradient(90deg, #a855f7, #c084fc);
+    }
+
+    .theme-clean-white {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+    }
+    .theme-clean-white .card-accent-tag {
+      background-color: #2563eb;
+      color: #ffffff;
+    }
+    .theme-clean-white .card-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .theme-clean-white .card-subtext {
+      color: #64748b;
+    }
+    .theme-clean-white .progress-fill {
+      background: linear-gradient(90deg, #2563eb, #3b82f6);
+    }
+
+    .theme-sunset-coral {
+      background: linear-gradient(135deg, #881337 0%, #9f1239 100%);
+      color: #fff1f2;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .theme-sunset-coral .card-accent-tag {
+      background-color: #f43f5e;
+      color: #ffffff;
+    }
+    .theme-sunset-coral .card-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .theme-sunset-coral .progress-fill {
+      background: linear-gradient(90deg, #f43f5e, #fb7185);
+    }
+
+    /* 토스트 알림 애니메이션 */
+    @keyframes toastSlide {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-show {
+      animation: toastSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 인쇄 모드 최적화 */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #previewCardContainer, #previewCardContainer * {
+        visibility: visible;
+      }
+      #previewCardContainer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200 flex flex-col">
+
+  <!-- 상단 네비게이션 / 헤더 -->
+  <header class="bg-white/80 dark:bg-slate-800/80 backdrop-blur border-b border-slate-200 dark:border-slate-700 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+            연구 프로젝트 카드 생성기
+            <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-semibold">대학원생 전용</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">연구 및 프로젝트 계획을 한눈에 들어오는 카드로 간편하게 정리하세요</p>
+        </div>
+      </div>
+
+      <!-- 우측 빠른 메뉴 -->
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <!-- 샘플 불러오기 버튼 드롭다운 -->
+        <div class="relative inline-block text-left" id="sampleDropdownContainer">
+          <button id="sampleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700/60 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.001z"></path>
+            </svg>
+            <span>예시 불러오기</span>
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+          <div id="sampleMenu" class="hidden absolute right-0 mt-2 w-56 rounded-xl shadow-xl bg-white dark:bg-slate-800 ring-1 ring-black/5 dark:ring-white/10 z-50 p-1.5 focus:outline-none">
+            <button onclick="loadSample('ai')" class="w-full text-left px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg flex items-center gap-2">
+              <span>🤖</span>
+              <div>
+                <div class="font-medium">인공지능 / 컴퓨터공학</div>
+                <div class="text-[11px] text-slate-400">LLM 및 비전 모델 연구</div>
+              </div>
+            </button>
+            <button onclick="loadSample('bio')" class="w-full text-left px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 rounded-lg flex items-center gap-2">
+              <span>🧬</span>
+              <div>
+                <div class="font-medium">바이오 / 생명공학</div>
+                <div class="text-[11px] text-slate-400">표적 치료제 및 세포 실험</div>
+              </div>
+            </button>
+            <button onclick="loadSample('social')" class="w-full text-left px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-lg flex items-center gap-2">
+              <span>📊</span>
+              <div>
+                <div class="font-medium">인문사회 / 통계분석</div>
+                <div class="text-[11px] text-slate-400">설문 분석 및 실증 연구</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 다크 모드 토글 -->
+        <button id="themeToggleBtn" type="button" class="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="다크/라이트 모드 전환">
+          <svg id="moonIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+          <svg id="sunIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨텐츠 영역 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- [1] 프로젝트 정보 입력 폼 영역 (좌측 5열) -->
+      <section class="lg:col-span-5 bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+        <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100 dark:border-slate-700">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">프로젝트 정보 입력</h2>
+          </div>
+          <button id="resetFormBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition font-medium">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            초기화
+          </button>
+        </div>
+
+        <form id="projectForm" class="space-y-4" onsubmit="event.preventDefault();">
+          
+          <!-- 1. 프로젝트 제목 -->
+          <div>
+            <label for="titleInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              프로젝트 제목 <span class="text-rose-500">*</span>
+            </label>
+            <input 
+              type="text" 
+              id="titleInput" 
+              class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition" 
+              placeholder="예: 멀티모달 AI 기반 의료 영상 진단 보조 연구"
+              required
+            />
+          </div>
+
+          <!-- 2. 전공 분야 -->
+          <div>
+            <label for="fieldInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              전공 분야 <span class="text-rose-500">*</span>
+            </label>
+            <div class="flex gap-2">
+              <input 
+                type="text" 
+                id="fieldInput" 
+                class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition" 
+                placeholder="예: 인공지능 / 컴퓨터공학"
+                required
+              />
+            </div>
+            <!-- 전공 추천 태그 칩 -->
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" onclick="setField('인공지능 / 컴퓨터공학')" class="text-[11px] px-2.5 py-1 bg-slate-100 dark:bg-slate-700/60 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/40 rounded-md text-slate-600 dark:text-slate-300 transition">AI/컴퓨터</button>
+              <button type="button" onclick="setField('바이오 / 생명공학')" class="text-[11px] px-2.5 py-1 bg-slate-100 dark:bg-slate-700/60 hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-900/40 rounded-md text-slate-600 dark:text-slate-300 transition">바이오/의약</button>
+              <button type="button" onclick="setField('전자 / 신소재공학')" class="text-[11px] px-2.5 py-1 bg-slate-100 dark:bg-slate-700/60 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/40 rounded-md text-slate-600 dark:text-slate-300 transition">전자/신소재</button>
+              <button type="button" onclick="setField('인문사회 / 경영통계')" class="text-[11px] px-2.5 py-1 bg-slate-100 dark:bg-slate-700/60 hover:bg-purple-50 hover:text-purple-600 dark:hover:bg-purple-900/40 rounded-md text-slate-600 dark:text-slate-300 transition">인문사회/통계</button>
+              <button type="button" onclick="setField('환경 / 에너지공학')" class="text-[11px] px-2.5 py-1 bg-slate-100 dark:bg-slate-700/60 hover:bg-amber-50 hover:text-amber-600 dark:hover:bg-amber-900/40 rounded-md text-slate-600 dark:text-slate-300 transition">환경/에너지</button>
+            </div>
+          </div>
+
+          <!-- 3. 연구 목표 -->
+          <div>
+            <label for="goalInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              연구 목표 <span class="text-rose-500">*</span>
+            </label>
+            <textarea 
+              id="goalInput" 
+              rows="3" 
+              class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition resize-none" 
+              placeholder="연구에서 도출하고자 하는 핵심 가설, 목표 성과 또는 기대 효과를 작성하세요."
+              required
+            ></textarea>
+          </div>
+
+          <!-- 4. 해야 할 일 (최대 3개) -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                핵심 해야 할 일 <span class="text-slate-400 font-normal">(최대 3개)</span>
+              </label>
+              <span class="text-[11px] text-slate-400">완료 여부 체크 가능</span>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-bold flex items-center justify-center">1</span>
+                <input 
+                  type="text" 
+                  id="task1Input" 
+                  class="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition" 
+                  placeholder="1순위: 선행 연구 논문 분석 및 데이터셋 수집"
+                />
+                <label class="flex items-center gap-1 cursor-pointer select-none text-xs text-slate-500 dark:text-slate-400">
+                  <input type="checkbox" id="task1Done" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 dark:bg-slate-900 dark:border-slate-700" />
+                  <span>완료</span>
+                </label>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-bold flex items-center justify-center">2</span>
+                <input 
+                  type="text" 
+                  id="task2Input" 
+                  class="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition" 
+                  placeholder="2순위: 제안 알고리즘 구현 및 베이스라인 비교 실험"
+                />
+                <label class="flex items-center gap-1 cursor-pointer select-none text-xs text-slate-500 dark:text-slate-400">
+                  <input type="checkbox" id="task2Done" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 dark:bg-slate-900 dark:border-slate-700" />
+                  <span>완료</span>
+                </label>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-bold flex items-center justify-center">3</span>
+                <input 
+                  type="text" 
+                  id="task3Input" 
+                  class="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition" 
+                  placeholder="3순위: 논문 초안 작성 및 지도교수님 피드백 반영"
+                />
+                <label class="flex items-center gap-1 cursor-pointer select-none text-xs text-slate-500 dark:text-slate-400">
+                  <input type="checkbox" id="task3Done" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 dark:bg-slate-900 dark:border-slate-700" />
+                  <span>완료</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. 완료 예정일 & 현재 진행률 (2열 배치) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <!-- 완료 예정일 -->
+            <div>
+              <label for="dueDateInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                완료 예정일 <span class="text-rose-500">*</span>
+              </label>
+              <input 
+                type="date" 
+                id="dueDateInput" 
+                class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"
+                required
+              />
+            </div>
+
+            <!-- 현재 진행률 -->
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label for="progressRange" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  현재 진행률
+                </label>
+                <span id="progressText" class="text-xs font-bold text-blue-600 dark:text-blue-400">45%</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input 
+                  type="range" 
+                  id="progressRange" 
+                  min="0" 
+                  max="100" 
+                  value="45" 
+                  class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                />
+                <input 
+                  type="number" 
+                  id="progressNumber" 
+                  min="0" 
+                  max="100" 
+                  value="45" 
+                  class="w-14 px-2 py-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-center focus:ring-1 focus:ring-blue-500 outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- 카드 테마 선택 -->
+          <div class="pt-2">
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+              카드 테마 디자인
+            </label>
+            <div class="grid grid-cols-5 gap-2">
+              <button type="button" onclick="setTheme('theme-academic-navy')" class="h-8 rounded-lg bg-slate-900 border-2 border-blue-500 shadow-sm flex items-center justify-center text-[10px] text-white font-medium theme-btn" data-theme="theme-academic-navy" title="아카데믹 네이비">네이비</button>
+              <button type="button" onclick="setTheme('theme-emerald-bio')" class="h-8 rounded-lg bg-emerald-800 border border-transparent hover:border-emerald-400 shadow-sm flex items-center justify-center text-[10px] text-white font-medium theme-btn" data-theme="theme-emerald-bio" title="바이오 에메랄드">에메랄드</button>
+              <button type="button" onclick="setTheme('theme-quantum-purple')" class="h-8 rounded-lg bg-purple-900 border border-transparent hover:border-purple-400 shadow-sm flex items-center justify-center text-[10px] text-white font-medium theme-btn" data-theme="theme-quantum-purple" title="퀀텀 퍼플">퍼플</button>
+              <button type="button" onclick="setTheme('theme-sunset-coral')" class="h-8 rounded-lg bg-rose-900 border border-transparent hover:border-rose-400 shadow-sm flex items-center justify-center text-[10px] text-white font-medium theme-btn" data-theme="theme-sunset-coral" title="선셋 코랄">코랄</button>
+              <button type="button" onclick="setTheme('theme-clean-white')" class="h-8 rounded-lg bg-white border border-slate-300 hover:border-slate-500 shadow-sm flex items-center justify-center text-[10px] text-slate-800 font-medium theme-btn" data-theme="theme-clean-white" title="클린 화이트">화이트</button>
+            </div>
+          </div>
+
+          <!-- 보관함 저장 버튼 -->
+          <div class="pt-3">
+            <button 
+              id="saveCardBtn" 
+              type="button" 
+              class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition transform active:scale-[0.99]"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+              <span>이 프로젝트 카드를 내 보관함에 저장</span>
+            </button>
+          </div>
+
+        </form>
+      </section>
+
+      <!-- [2] 실시간 카드 미리보기 및 출력 액션 영역 (우측 7열) -->
+      <section class="lg:col-span-7 space-y-4">
+        
+        <!-- 미리보기 헤더 및 액션 버튼 바 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">실시간 카드 미리보기</h2>
+          </div>
+          
+          <div class="flex items-center gap-2">
+            <!-- 이미지 다운로드 버튼 -->
+            <button 
+              id="downloadImageBtn" 
+              type="button" 
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition"
+              title="카드 이미지를 PNG 파일로 다운로드합니다"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+              <span>이미지 저장</span>
+            </button>
+
+            <!-- 클립보드 복사 버튼 -->
+            <button 
+              id="copyCardBtn" 
+              type="button" 
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition"
+              title="카드 이미지를 클립보드에 복사하여 PPT/Notion에 붙여넣기"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+              <span>복사</span>
+            </button>
+
+            <!-- 인쇄 버튼 -->
+            <button 
+              onclick="window.print()" 
+              type="button" 
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition"
+              title="카드 인쇄"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+              <span class="hidden sm:inline">인쇄</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- [핵심 출력 카드 렌더링 컨테이너] -->
+        <div id="previewCardContainer" class="w-full transition-all">
+          <div id="renderTargetCard" class="theme-academic-navy rounded-3xl p-6 sm:p-8 shadow-xl transition-all duration-300 relative overflow-hidden flex flex-col justify-between min-h-[460px]">
+            
+            <!-- 배경 데코레이션 원형 블러 효과 -->
+            <div class="absolute -top-24 -right-24 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-60 h-60 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- 카드 상단: 전공 태그 & D-Day 뱃지 -->
+            <div class="relative z-10">
+              <div class="flex items-center justify-between gap-3 mb-4">
+                <!-- 전공 분야 뱃지 -->
+                <div class="flex items-center gap-2">
+                  <span id="cardFieldTag" class="card-accent-tag text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full shadow-sm flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    <span id="cardField">인공지능 / 컴퓨터공학</span>
+                  </span>
+                  <span class="text-[11px] opacity-70 tracking-wider font-mono">GRAD-PROJECT</span>
+                </div>
+
+                <!-- D-Day 및 기한 뱃지 -->
+                <div class="flex items-center gap-2">
+                  <span id="cardDDayBadge" class="text-xs font-black px-3 py-1 rounded-full bg-amber-400 text-slate-950 shadow-sm flex items-center gap-1">
+                    <span>🔥</span>
+                    <span id="cardDDayText">D-30</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- 프로젝트 제목 -->
+              <h3 id="cardTitle" class="text-xl sm:text-2xl font-black leading-snug tracking-tight mb-4 break-words">
+                멀티모달 AI 기반 의료 영상 진단 보조 연구
+              </h3>
+
+              <!-- 연구 목표 박스 -->
+              <div class="card-box rounded-2xl p-4 mb-5 backdrop-blur-sm">
+                <div class="flex items-center gap-1.5 text-xs font-bold opacity-80 mb-1.5 uppercase tracking-wide">
+                  <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                  <span>연구 목표 (Research Goal)</span>
+                </div>
+                <p id="cardGoal" class="text-xs sm:text-sm font-medium leading-relaxed opacity-95 whitespace-pre-line break-words">
+                  희귀 질환 세그멘테이션 정확도를 기존 대비 15% 개선하고 관련 성과를 최우수 학술대회(CVPR/MICCAI)에 투고 완료한다.
+                </p>
+              </div>
+
+              <!-- 해야 할 일 (최대 3개) -->
+              <div class="card-box rounded-2xl p-4 mb-5 backdrop-blur-sm">
+                <div class="flex items-center justify-between text-xs font-bold opacity-80 mb-2.5 uppercase tracking-wide">
+                  <div class="flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                    <span>핵심 마일스톤 / 실행 과제</span>
+                  </div>
+                  <span id="taskCompletedCount" class="text-[11px] font-semibold text-blue-400">1 / 3 완료</span>
+                </div>
+
+                <div class="space-y-2 text-xs sm:text-sm" id="cardTasksList">
+                  <!-- 할 일 1 -->
+                  <div id="cardTask1Row" class="flex items-start gap-2.5">
+                    <span id="cardTask1Icon" class="mt-0.5 w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold bg-blue-500/20 text-blue-300">1</span>
+                    <span id="cardTask1Text" class="flex-1 font-medium break-words">선행 연구 논문 20편 분석 및 벤치마크 데이터셋 구축</span>
+                  </div>
+                  <!-- 할 일 2 -->
+                  <div id="cardTask2Row" class="flex items-start gap-2.5">
+                    <span id="cardTask2Icon" class="mt-0.5 w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold bg-blue-500/20 text-blue-300">2</span>
+                    <span id="cardTask2Text" class="flex-1 font-medium break-words">제안 알고리즘 모델링 및 베이스라인 모델과의 비교 성능 검증</span>
+                  </div>
+                  <!-- 할 일 3 -->
+                  <div id="cardTask3Row" class="flex items-start gap-2.5">
+                    <span id="cardTask3Icon" class="mt-0.5 w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold bg-blue-500/20 text-blue-300">3</span>
+                    <span id="cardTask3Text" class="flex-1 font-medium break-words">논문 초안 작성, 피규어 시각화 및 지도교수님 피드백 반영</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 카드 하단: 마감일 및 진행률 바 -->
+            <div class="relative z-10 pt-2">
+              <div class="flex items-center justify-between text-xs sm:text-sm font-semibold mb-2">
+                <div class="flex items-center gap-1.5 opacity-80">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                  <span>완료 예정: <span id="cardDueDate">2026. 09. 18</span></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span id="cardStatusBadge" class="text-[11px] px-2 py-0.5 rounded-md bg-white/10 font-medium">진행 중</span>
+                  <span id="cardProgressPercent" class="text-sm sm:text-base font-black text-blue-400">45%</span>
+                </div>
+              </div>
+
+              <!-- 게이지 프로그레스 바 -->
+              <div class="w-full h-3 bg-black/20 rounded-full overflow-hidden p-0.5 border border-white/10">
+                <div id="cardProgressBar" class="progress-fill h-full rounded-full transition-all duration-500" style="width: 45%;"></div>
+              </div>
+
+              <!-- 카드 워터마크 / 하단 푸터 -->
+              <div class="flex items-center justify-between mt-3 pt-2 border-t border-white/10 text-[10px] opacity-60">
+                <span>GradCard Studio • 대학원 연구 관리</span>
+                <span id="cardCreatedDate">생성일: 2026. 08. 19</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- [3] 내 연구 프로젝트 카드 보관함 영역 -->
+    <section class="mt-12 pt-8 border-t border-slate-200 dark:border-slate-700">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>📚 내 연구 프로젝트 보관함</span>
+            <span id="savedCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold">0개</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">브라우저에 안전하게 자동 보관되며, 클릭 시 언제든 다시 불러올 수 있습니다.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="clearAllSavedBtn" type="button" class="text-xs text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            전체 비우기
+          </button>
+        </div>
+      </div>
+
+      <!-- 저장된 카드 그리드 -->
+      <div id="savedCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- JS로 동적 렌더링됨 -->
+      </div>
+      
+      <!-- 보관함이 비어있을 때 메시지 -->
+      <div id="emptyStorageMessage" class="py-12 text-center bg-white dark:bg-slate-800 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700">
+        <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-400 mx-auto flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+        </div>
+        <p class="text-sm font-medium text-slate-600 dark:text-slate-300">저장된 연구 프로젝트 카드가 없습니다.</p>
+        <p class="text-xs text-slate-400 mt-1">정보를 입력한 후 [이 프로젝트 카드를 내 보관함에 저장] 버튼을 눌러보세요.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 하단 푸터 -->
+  <footer class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 mt-12 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    <div class="max-w-7xl mx-auto px-4">
+      <p>🔬 대한민국 대학원생의 열정적인 연구와 논문 작성을 응원합니다.</p>
+      <p class="mt-1 text-slate-400 dark:text-slate-500">순수 HTML/CSS/JS 기반 • 로컬 브라우저 보안 저장 • 단일 파일 실행</p>
+    </div>
+  </footer>
+
+  <!-- 토스트 알림 컴포넌트 -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl text-xs sm:text-sm font-medium">
+    <svg id="toastSuccessIcon" class="w-5 h-5 text-emerald-400 dark:text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+    <span id="toastMessage">알림 내용</span>
+  </div>
+
+  <!-- 자바스크립트 전체 앱 로직 -->
+  <script>
+    // --- 1. 앱 상태 관리 ---
+    const defaultData = {
+      title: "멀티모달 AI 기반 의료 영상 진단 보조 연구",
+      field: "인공지능 / 컴퓨터공학",
+      goal: "희귀 질환 세그멘테이션 정확도를 기존 대비 15% 개선하고 관련 성과를 최우수 학술대회(CVPR/MICCAI)에 투고 완료한다.",
+      task1: "선행 연구 논문 20편 분석 및 벤치마크 데이터셋 구축",
+      task1Done: true,
+      task2: "제안 알고리즘 모델링 및 베이스라인 모델과의 비교 성능 검증",
+      task2Done: false,
+      task3: "논문 초안 작성, 피규어 시각화 및 지도교수님 피드백 반영",
+      task3Done: false,
+      dueDate: getFutureDateString(30),
+      progress: 45,
+      theme: "theme-academic-navy",
+      createdAt: new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
+    };
+
+    let currentProject = { ...defaultData };
+    let savedProjects = [];
+
+    // --- 2. 초기화 및 이벤트 리스너 ---
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadSavedProjectsFromStorage();
+      bindInputEvents();
+      bindButtonEvents();
+      
+      // 초기 폼 데이터 채우기
+      fillForm(currentProject);
+      updateCardPreview();
+      renderSavedProjectsGrid();
+    });
+
+    // n일 후의 YYYY-MM-DD 반환 헬퍼
+    function getFutureDateString(daysAhead) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysAhead);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // --- 3. 폼 입력 이벤트 바인딩 (실시간 렌더링) ---
+    function bindInputEvents() {
+      const titleInput = document.getElementById('titleInput');
+      const fieldInput = document.getElementById('fieldInput');
+      const goalInput = document.getElementById('goalInput');
+      const task1Input = document.getElementById('task1Input');
+      const task2Input = document.getElementById('task2Input');
+      const task3Input = document.getElementById('task3Input');
+      const task1Done = document.getElementById('task1Done');
+      const task2Done = document.getElementById('task2Done');
+      const task3Done = document.getElementById('task3Done');
+      const dueDateInput = document.getElementById('dueDateInput');
+      const progressRange = document.getElementById('progressRange');
+      const progressNumber = document.getElementById('progressNumber');
+
+      const onInputChange = () => {
+        currentProject.title = titleInput.value;
+        currentProject.field = fieldInput.value;
+        currentProject.goal = goalInput.value;
+        currentProject.task1 = task1Input.value;
+        currentProject.task2 = task2Input.value;
+        currentProject.task3 = task3Input.value;
+        currentProject.task1Done = task1Done.checked;
+        currentProject.task2Done = task2Done.checked;
+        currentProject.task3Done = task3Done.checked;
+        currentProject.dueDate = dueDateInput.value;
+        currentProject.progress = parseInt(progressRange.value, 10) || 0;
+
+        updateCardPreview();
+      };
+
+      // 텍스트 & 날짜 입력
+      [titleInput, fieldInput, goalInput, task1Input, task2Input, task3Input, dueDateInput].forEach(el => {
+        el.addEventListener('input', onInputChange);
+      });
+
+      // 체크박스
+      [task1Done, task2Done, task3Done].forEach(el => {
+        el.addEventListener('change', onInputChange);
+      });
+
+      // 진행률 슬라이더 & 숫자 입력 동기화
+      progressRange.addEventListener('input', () => {
+        progressNumber.value = progressRange.value;
+        document.getElementById('progressText').textContent = `${progressRange.value}%`;
+        onInputChange();
+      });
+
+      progressNumber.addEventListener('input', () => {
+        let val = parseInt(progressNumber.value, 10);
+        if (isNaN(val)) val = 0;
+        if (val < 0) val = 0;
+        if (val > 100) val = 100;
+        progressRange.value = val;
+        document.getElementById('progressText').textContent = `${val}%`;
+        onInputChange();
+      });
+    }
+
+    // --- 4. 카드 실시간 미리보기 업데이트 로직 ---
+    function updateCardPreview() {
+      // 1. 제목
+      const titleEl = document.getElementById('cardTitle');
+      titleEl.textContent = currentProject.title.trim() || '연구 프로젝트 제목을 입력하세요';
+
+      // 2. 전공 분야
+      const fieldEl = document.getElementById('cardField');
+      fieldEl.textContent = currentProject.field.trim() || '전공 분야 미정';
+
+      // 3. 연구 목표
+      const goalEl = document.getElementById('cardGoal');
+      goalEl.textContent = currentProject.goal.trim() || '이곳에 연구 목표와 핵심 가설을 작성하세요.';
+
+      // 4. 해야 할 일 (3개)
+      renderTaskItem(1, currentProject.task1, currentProject.task1Done);
+      renderTaskItem(2, currentProject.task2, currentProject.task2Done);
+      renderTaskItem(3, currentProject.task3, currentProject.task3Done);
+
+      // 완료된 작업 수 계산
+      let completedCount = 0;
+      let totalTasks = 0;
+      if (currentProject.task1.trim()) { totalTasks++; if (currentProject.task1Done) completedCount++; }
+      if (currentProject.task2.trim()) { totalTasks++; if (currentProject.task2Done) completedCount++; }
+      if (currentProject.task3.trim()) { totalTasks++; if (currentProject.task3Done) completedCount++; }
+      
+      const countEl = document.getElementById('taskCompletedCount');
+      if (totalTasks > 0) {
+        countEl.textContent = `${completedCount} / ${totalTasks} 완료`;
+      } else {
+        countEl.textContent = '진행 현황';
+      }
+
+      // 5. 완료 예정일 및 D-Day 계산
+      const dueDateEl = document.getElementById('cardDueDate');
+      const ddayBadgeEl = document.getElementById('cardDDayBadge');
+      const ddayTextEl = document.getElementById('cardDDayText');
+
+      if (currentProject.dueDate) {
+        const parts = currentProject.dueDate.split('-');
+        if (parts.length === 3) {
+          dueDateEl.textContent = `${parts[0]}. ${parts[1]}. ${parts[2]}`;
+        } else {
+          dueDateEl.textContent = currentProject.dueDate;
+        }
+
+        // D-Day 계산
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const targetDate = new Date(currentProject.dueDate);
+        targetDate.setHours(0, 0, 0, 0);
+        const diffTime = targetDate - today;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        if (diffDays > 0) {
+          ddayTextEl.textContent = `D-${diffDays}`;
+          ddayBadgeEl.className = 'text-xs font-black px-3 py-1 rounded-full bg-amber-400 text-slate-950 shadow-sm flex items-center gap-1';
+        } else if (diffDays === 0) {
+          ddayTextEl.textContent = 'D-DAY (오늘 마감)';
+          ddayBadgeEl.className = 'text-xs font-black px-3 py-1 rounded-full bg-rose-500 text-white shadow-sm flex items-center gap-1 animate-pulse';
+        } else {
+          ddayTextEl.textContent = `D+${Math.abs(diffDays)} (기한 경과)`;
+          ddayBadgeEl.className = 'text-xs font-black px-3 py-1 rounded-full bg-slate-600 text-white shadow-sm flex items-center gap-1';
+        }
+      } else {
+        dueDateEl.textContent = '날짜 미지정';
+        ddayTextEl.textContent = '일정 미정';
+        ddayBadgeEl.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200';
+      }
+
+      // 6. 진행률 및 상태 뱃지
+      const prog = currentProject.progress || 0;
+      document.getElementById('cardProgressPercent').textContent = `${prog}%`;
+      document.getElementById('cardProgressBar').style.width = `${prog}%`;
+
+      const statusBadge = document.getElementById('cardStatusBadge');
+      if (prog === 100) {
+        statusBadge.textContent = '🎉 연구 완료';
+        statusBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-md bg-emerald-500/30 text-emerald-300 font-bold border border-emerald-500/40';
+      } else if (prog >= 75) {
+        statusBadge.textContent = '🏁 최종 검증/마무리';
+        statusBadge.className = 'text-[11px] px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 font-medium';
+      } else if (prog >= 30) {
+        statusBadge.textContent = '⚡ 본격 연구/실험 중';
+        statusBadge.className = 'text-[11px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-medium';
+      } else {
+        statusBadge.textContent = '🌱 기획/선행 조사';
+        statusBadge.className = 'text-[11px] px-2 py-0.5 rounded-md bg-slate-500/20 text-slate-300 font-medium';
+      }
+
+      // 7. 테마 적용
+      const cardEl = document.getElementById('renderTargetCard');
+      const allThemes = ['theme-academic-navy', 'theme-emerald-bio', 'theme-quantum-purple', 'theme-sunset-coral', 'theme-clean-white'];
+      allThemes.forEach(t => cardEl.classList.remove(t));
+      cardEl.classList.add(currentProject.theme || 'theme-academic-navy');
+    }
+
+    // 개별 할 일 렌더링 서브 함수
+    function renderTaskItem(num, text, isDone) {
+      const row = document.getElementById(`cardTask${num}Row`);
+      const icon = document.getElementById(`cardTask${num}Icon`);
+      const textEl = document.getElementById(`cardTask${num}Text`);
+
+      const cleanText = (text || '').trim();
+      if (!cleanText) {
+        row.classList.add('opacity-40');
+        textEl.textContent = `${num}순위 실행 과제를 입력하세요`;
+        icon.innerHTML = `${num}`;
+        textEl.classList.remove('line-through');
+        return;
+      }
+
+      row.classList.remove('opacity-40');
+      textEl.textContent = cleanText;
+
+      if (isDone) {
+        icon.innerHTML = '✓';
+        icon.className = 'mt-0.5 w-4 h-4 rounded flex items-center justify-center text-[10px] font-black bg-emerald-500 text-white';
+        textEl.classList.add('line-through', 'opacity-70');
+      } else {
+        icon.innerHTML = `${num}`;
+        icon.className = 'mt-0.5 w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold bg-blue-500/20 text-blue-300';
+        textEl.classList.remove('line-through', 'opacity-70');
+      }
+    }
+
+    // --- 5. 폼 제어 및 버튼 이벤트 바인딩 ---
+    function bindButtonEvents() {
+      // 폼 초기화 버튼
+      document.getElementById('resetFormBtn').addEventListener('click', () => {
+        if (confirm('입력한 내용을 모두 초기화하고 빈 양식으로 시작하시겠습니까?')) {
+          resetFormToBlank();
+          showToast('입력 폼이 깨끗하게 초기화되었습니다.');
+        }
+      });
+
+      // 예시 불러오기 드롭다운 토글
+      const sampleBtn = document.getElementById('sampleBtn');
+      const sampleMenu = document.getElementById('sampleMenu');
+      sampleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sampleMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => {
+        sampleMenu.classList.add('hidden');
+      });
+
+      // 보관함에 카드 저장 버튼
+      document.getElementById('saveCardBtn').addEventListener('click', () => {
+        if (!currentProject.title.trim()) {
+          alert('프로젝트 제목을 입력해주세요!');
+          document.getElementById('titleInput').focus();
+          return;
+        }
+
+        saveCurrentProjectToStorage();
+      });
+
+      // 이미지 다운로드 버튼
+      document.getElementById('downloadImageBtn').addEventListener('click', downloadCardAsImage);
+
+      // 클립보드 복사 버튼
+      document.getElementById('copyCardBtn').addEventListener('click', copyCardToClipboard);
+
+      // 전체 비우기 버튼
+      document.getElementById('clearAllSavedBtn').addEventListener('click', () => {
+        if (savedProjects.length === 0) return;
+        if (confirm('보관함에 저장된 모든 프로젝트 카드를 삭제하시겠습니까?')) {
+          savedProjects = [];
+          localStorage.removeItem('gradcard_saved_projects');
+          renderSavedProjectsGrid();
+          showToast('보관함의 모든 카드가 삭제되었습니다.');
+        }
+      });
+    }
+
+    // 폼에 데이터 채우기
+    function fillForm(data) {
+      document.getElementById('titleInput').value = data.title || '';
+      document.getElementById('fieldInput').value = data.field || '';
+      document.getElementById('goalInput').value = data.goal || '';
+      document.getElementById('task1Input').value = data.task1 || '';
+      document.getElementById('task2Input').value = data.task2 || '';
+      document.getElementById('task3Input').value = data.task3 || '';
+      document.getElementById('task1Done').checked = !!data.task1Done;
+      document.getElementById('task2Done').checked = !!data.task2Done;
+      document.getElementById('task3Done').checked = !!data.task3Done;
+      document.getElementById('dueDateInput').value = data.dueDate || getFutureDateString(30);
+      document.getElementById('progressRange').value = data.progress || 0;
+      document.getElementById('progressNumber').value = data.progress || 0;
+      document.getElementById('progressText').textContent = `${data.progress || 0}%`;
+      setTheme(data.theme || 'theme-academic-navy');
+    }
+
+    // 빈 양식으로 초기화
+    function resetFormToBlank() {
+      currentProject = {
+        title: "",
+        field: "",
+        goal: "",
+        task1: "",
+        task1Done: false,
+        task2: "",
+        task2Done: false,
+        task3: "",
+        task3Done: false,
+        dueDate: getFutureDateString(14),
+        progress: 0,
+        theme: "theme-academic-navy",
+        createdAt: new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
+      };
+      fillForm(currentProject);
+      updateCardPreview();
+    }
+
+    // 전공 추천 태그 클릭 시
+    function setField(val) {
+      document.getElementById('fieldInput').value = val;
+      currentProject.field = val;
+      updateCardPreview();
+      showToast(`전공 분야가 '${val}'(으)로 설정되었습니다.`);
+    }
+
+    // 카드 테마 변경
+    function setTheme(themeClass) {
+      currentProject.theme = themeClass;
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        if (btn.getAttribute('data-theme') === themeClass) {
+          btn.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2', 'dark:ring-offset-slate-900');
+        } else {
+          btn.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2', 'dark:ring-offset-slate-900');
+        }
+      });
+      updateCardPreview();
+    }
+
+    // --- 6. 샘플(예시) 프리셋 로드 ---
+    const samplePresets = {
+      ai: {
+        title: "도메인 특화 경량화 멀티모달 LLM 개발 및 실시간 추론 연구",
+        field: "인공지능 / 컴퓨터공학",
+        goal: "온디바이스 환경에서 4비트 양자화 모델의 추론 속도를 2배 향상시키고, 한국어 전문 분야 질의응답 정확도 90% 이상을 달성한다.",
+        task1: "오픈소스 파운데이션 모델 벤치마크 및 LoRA 파인튜닝 파이프라인 구축",
+        task1Done: true,
+        task2: "지식 증강(RAG) 벡터 데이터베이스 구축 및 양자화 경량화 실험",
+        task2Done: true,
+        task3: "최종 성능 지표 평가 및 학회 논문 작성 (CVPR / NeurIPS 타겟)",
+        task3Done: false,
+        dueDate: getFutureDateString(45),
+        progress: 65,
+        theme: "theme-academic-navy"
+      },
+      bio: {
+        title: "종양 미세환경 표적 나노 약물 전달체 합성 및 효능 분석",
+        field: "바이오 / 생명공학",
+        goal: "pH 감응형 지질 나노입자(LNP)를 활용하여 정상 세포 독성을 최소화하면서 암세포 사멸률을 기존 대비 30% 이상 증대시킨다.",
+        task1: "나노 입자 합성 프로토콜 확립 및 DLS/TEM 물리화학적 특성 평가",
+        task1Done: true,
+        task2: "인비트로(In-vitro) 세포 흡수율 및 세포 독성 MTT 어세이 실험 진행",
+        task2Done: false,
+        task3: "동물 모델 인비보(In-vivo) 형광 이미징 분석 및 통계 유의성 검증",
+        task3Done: false,
+        dueDate: getFutureDateString(60),
+        progress: 40,
+        theme: "theme-emerald-bio"
+      },
+      social: {
+        title: "생성형 AI 도입에 따른 대학생 학업 성취도 및 메타인지 변화 실증 연구",
+        field: "인문사회 / 경영통계",
+        goal: "대학생 500명을 대상으로 구조방정식 모형(SEM)을 적용하여 생성형 AI 활용 빈도가 자기주도학습 능력에 미치는 매개 효과를 실증 규명한다.",
+        task1: "연구 윤리 심의(IRB) 승인 및 구조화된 설문 문항 척도 타당도 검증",
+        task1Done: true,
+        task2: "패널 설문 데이터 수집(N=500) 및 SPSS / AMOS 구조방정식 통계 분석",
+        task2Done: false,
+        task3: "분석 결과 해석, 시사점 도출 및 KCI 등재지 논문 심사 제출",
+        task3Done: false,
+        dueDate: getFutureDateString(20),
+        progress: 50,
+        theme: "theme-quantum-purple"
+      }
+    };
+
+    function loadSample(type) {
+      if (samplePresets[type]) {
+        currentProject = {
+          ...samplePresets[type],
+          createdAt: new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
+        };
+        fillForm(currentProject);
+        updateCardPreview();
+        showToast(`'${currentProject.field}' 예시 프로젝트가 로드되었습니다!`);
+      }
+    }
+
+    // --- 7. LocalStorage 카드 보관함 관리 ---
+    function loadSavedProjectsFromStorage() {
+      try {
+        const raw = localStorage.getItem('gradcard_saved_projects');
+        if (raw) {
+          savedProjects = JSON.parse(raw);
+        }
+      } catch (e) {
+        console.error('LocalStorage 로드 실패', e);
+        savedProjects = [];
+      }
+    }
+
+    function saveCurrentProjectToStorage() {
+      const newCard = {
+        id: 'card_' + Date.now(),
+        ...currentProject,
+        savedAt: new Date().toLocaleString('ko-KR')
+      };
+
+      // 중복 체크 또는 상단 추가
+      savedProjects.unshift(newCard);
+      try {
+        localStorage.setItem('gradcard_saved_projects', JSON.stringify(savedProjects));
+        renderSavedProjectsGrid();
+        showToast('🎉 보관함에 카드가 성공적으로 저장되었습니다!');
+      } catch (e) {
+        alert('저장 공간이 부족하거나 오류가 발생했습니다.');
+      }
+    }
+
+    function deleteSavedProject(id, event) {
+      event.stopPropagation();
+      if (confirm('이 프로젝트 카드를 보관함에서 삭제하시겠습니까?')) {
+        savedProjects = savedProjects.filter(item => item.id !== id);
+        localStorage.setItem('gradcard_saved_projects', JSON.stringify(savedProjects));
+        renderSavedProjectsGrid();
+        showToast('카드가 보관함에서 삭제되었습니다.');
+      }
+    }
+
+    function loadSavedProjectIntoForm(id) {
+      const target = savedProjects.find(item => item.id === id);
+      if (target) {
+        currentProject = { ...target };
+        fillForm(currentProject);
+        updateCardPreview();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(`'${target.title}' 카드를 불러왔습니다.`);
+      }
+    }
+
+    function renderSavedProjectsGrid() {
+      const grid = document.getElementById('savedCardsGrid');
+      const emptyMsg = document.getElementById('emptyStorageMessage');
+      const badge = document.getElementById('savedCountBadge');
+
+      badge.textContent = `${savedProjects.length}개`;
+
+      if (savedProjects.length === 0) {
+        grid.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+      grid.innerHTML = savedProjects.map(item => {
+        return `
+          <div onclick="loadSavedProjectIntoForm('${item.id}')" class="group relative bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-lg transition cursor-pointer flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/50 dark:border-blue-800/40 truncate max-w-[150px]">
+                  ${escapeHtml(item.field || '전공')}
+                </span>
+                <span class="text-[11px] font-semibold text-amber-500">
+                  ${item.dueDate ? '마감: ' + item.dueDate : ''}
+                </span>
+              </div>
+              <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white line-clamp-2 mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">
+                ${escapeHtml(item.title || '제목 없음')}
+              </h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-4 leading-relaxed">
+                ${escapeHtml(item.goal || '')}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between">
+              <div class="flex items-center gap-2 flex-1 mr-3">
+                <div class="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div class="bg-blue-600 h-full rounded-full" style="width: ${item.progress || 0}%"></div>
+                </div>
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">${item.progress || 0}%</span>
+              </div>
+
+              <div class="flex items-center gap-1">
+                <button onclick="deleteSavedProject('${item.id}', event)" class="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition" title="삭제">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- 8. 이미지 내보내기 & 클립보드 복사 ---
+    async function downloadCardAsImage() {
+      const cardEl = document.getElementById('renderTargetCard');
+      showToast('📸 고화질 카드 이미지를 생성 중입니다...');
+
+      try {
+        if (typeof html2canvas !== 'undefined') {
+          const canvas = await html2canvas(cardEl, {
+            scale: 2, // 고해상도 레티나
+            useCORS: true,
+            backgroundColor: null,
+            logging: false
+          });
+
+          const link = document.createElement('a');
+          const cleanTitle = (currentProject.title || '연구프로젝트카드').replace(/[^a-zA-Z0-9가-힣]/g, '_').substring(0, 30);
+          link.download = `GradCard_${cleanTitle}_${Date.now()}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          showToast('✅ 카드 이미지가 성공적으로 다운로드되었습니다!');
+        } else {
+          // html2canvas 로드 실패 시 대체 인쇄 안내
+          window.print();
+        }
+      } catch (err) {
+        console.error('이미지 저장 오류:', err);
+        alert('이미지 생성 중 오류가 발생했습니다. 브라우저 인쇄(Ctrl+P) 기능을 이용해보세요.');
+      }
+    }
+
+    async function copyCardToClipboard() {
+      const cardEl = document.getElementById('renderTargetCard');
+      showToast('📋 클립보드에 복사 중입니다...');
+
+      try {
+        if (typeof html2canvas !== 'undefined') {
+          const canvas = await html2canvas(cardEl, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: null
+          });
+
+          canvas.toBlob(async (blob) => {
+            try {
+              if (navigator.clipboard && navigator.clipboard.write) {
+                const item = new ClipboardItem({ 'image/png': blob });
+                await navigator.clipboard.write([item]);
+                showToast('✅ 카드가 클립보드에 복사되었습니다! PPT나 노션에 Ctrl+V로 붙여넣으세요.');
+              } else {
+                throw new Error('Clipboard API not supported');
+              }
+            } catch (err) {
+              // 텍스트 복사 fallback
+              const textSummary = `[${currentProject.field}] ${currentProject.title}\n\n🎯 목표: ${currentProject.goal}\n\n📋 핵심과제:\n1. ${currentProject.task1} (${currentProject.task1Done ? '완료' : '진행중'})\n2. ${currentProject.task2} (${currentProject.task2Done ? '완료' : '진행중'})\n3. ${currentProject.task3} (${currentProject.task3Done ? '완료' : '진행중'})\n\n⏳ 마감일: ${currentProject.dueDate} | 📊 진행률: ${currentProject.progress}%`;
+              await navigator.clipboard.writeText(textSummary);
+              showToast('✅ 카드 요약 텍스트가 클립보드에 복사되었습니다!');
+            }
+          });
+        }
+      } catch (err) {
+        console.error('클립보드 복사 오류:', err);
+        showToast('클립보드 복사에 실패했습니다.');
+      }
+    }
+
+    // --- 9. 유틸리티 (토스트, 다크모드, XSS 방지) ---
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMessage');
+      toastMsg.textContent = message;
+
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      toast.classList.add('translate-y-0', 'opacity-100', 'toast-show');
+
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+        toast.classList.remove('translate-y-0', 'opacity-100', 'toast-show');
+      }, 3200);
+    }
+
+    function initTheme() {
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const moonIcon = document.getElementById('moonIcon');
+      const sunIcon = document.getElementById('sunIcon');
+
+      // 시스템 설정 또는 기존 저장값 확인
+      const isDark = localStorage.getItem('gradcard_theme') === 'dark' || 
+        (!localStorage.getItem('gradcard_theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+        moonIcon.classList.remove('hidden');
+        sunIcon.classList.add('hidden');
+      } else {
+        document.documentElement.classList.remove('dark');
+        moonIcon.classList.add('hidden');
+        sunIcon.classList.remove('hidden');
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        const isNowDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('gradcard_theme', isNowDark ? 'dark' : 'light');
+        if (isNowDark) {
+          moonIcon.classList.remove('hidden');
+          sunIcon.classList.add('hidden');
+        } else {
+          moonIcon.classList.add('hidden');
+          sunIcon.classList.remove('hidden');
+        }
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
